@@ -2,9 +2,11 @@
 
 Windows 10/11 的本地鼠标光标主题工具。首版内置已确认的蓝发女仆像素主题：15 个静态状态，以及等待、后台运行两个四帧动画状态。
 
-## 使用
+![像素光标工具界面预览](docs/images/pixel-cursor-overview.png)
 
-本仓库当前提供源代码，不提供预构建下载包。先按下文完成本机构建，再运行 `artifacts/PixelCursor/PixelCursor.exe`。运行时请完整保留同目录的 DLL、MainView.xaml、配置文件与 themes 文件夹，不要只移动 EXE。
+## 下载与使用
+
+普通用户可直接下载 [PixelCursor v0.1.1 Windows 便携版](https://github.com/wzh20010805-boop/pointer-tool/releases/download/v0.1.1/PixelCursor-v0.1.1-win.zip)。完整解压后双击 `PixelCursor.exe`，无需安装。请保留解压后的完整文件夹，不要单独移动 EXE。
 
 1. 左侧选择主题，在中间移入卡片可试用对应光标；点击查看放大预览。
 2. 选择 32、48 或 64 像素；此时只更新预览。右侧可检查深浅背景，并在文字、链接、调整边缘上试用。
@@ -19,7 +21,7 @@ Windows 10/11 的本地鼠标光标主题工具。首版内置已确认的蓝发
 
 每套主题独立放在应用旁边的 `themes/<主题标识>/` 中。放入完整主题文件后点击“刷新主题列表”。格式见 [主题包说明](docs/theme-format.md)。首版不提供画图编辑器或在线下载。
 
-## 本机构建和验证
+## 从源码构建和验证
 
 需要 Windows、.NET Framework 4.8 和系统自带 C# 编译器。无需安装第三方包。
 

@@ -1,0 +1,10 @@
+artifacts/
+.vs/
+**/bin/
+**/obj/
+*.user
+/art prompt/
+/docs/implementation/
+/docs/superpowers/
+/tests/*.exe
+/tools/CursorAssetBuilder/*.exe

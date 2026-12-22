@@ -282,7 +282,7 @@ namespace PixelCursor.App
             if (_frames.Length == 0) return;
             Find<Image>("HeroImage").Source = _frames[_frameIndex];
             Find<Image>("ActualSizeImage").Source = _frames[_frameIndex];
-            Find<TextBlock>("FrameCaption").Text = _frames.Length > 1 ? "动画预览 · " + (_frameIndex + 1) + " / " + _frames.Length : "静态光标 · 蓝色像素主题";
+            Find<TextBlock>("FrameCaption").Text = _frames.Length > 1 ? "动画预览 · " + (_frameIndex + 1) + " / " + _frames.Length : "静态光标 · " + _theme.Manifest.Name;
             int[] durations = _selectedRole.FrameDurationsMs;
             _animationTimer.Interval = TimeSpan.FromMilliseconds(durations != null && durations.Length > _frameIndex ? Math.Max(16, durations[_frameIndex]) : 200);
         }

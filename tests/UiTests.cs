@@ -18,6 +18,7 @@ internal static class UiTests
         workDirectory = Path.GetFullPath(args[1]);
         Directory.CreateDirectory(workDirectory);
         var application = new Application();
+        Run("bundled themes switch between maid and dragon", BundledThemesSwitch);
         Run("corrupt non-cover PNG excludes only its theme", CorruptThemeIsIsolated);
         Run("empty refreshed catalog clears stale preview cursors", EmptyCatalogClearsPreviews);
         Run("small viewport scrolls to every action", SmallViewportCanReachActions);
@@ -64,6 +65,33 @@ internal static class UiTests
             if ((int)item.Tag == size) { choices.SelectedItem = item; return; }
         }
         throw new Exception("Missing size option: " + size);
+    }
+
+    private static void BundledThemesSwitch()
+    {
+        string root = Fixture();
+        CopyDirectory(Path.Combine(releaseDirectory, "themes", "white-dragon"), Path.Combine(root, "themes", "white-dragon"));
+        var window = new MainWindow(root);
+        try
+        {
+            var themes = Find<ListBox>(window, "ThemeList");
+            if (themes.Items.Count != 2) throw new Exception("Expected both built-in themes.");
+            var heading = Find<TextBlock>(window, "ThemeHeading");
+            var caption = Find<TextBlock>(window, "FrameCaption");
+            themes.SelectedIndex = 0;
+            string first = heading.Text;
+            if (caption.Text != "静态光标 · " + first) throw new Exception("Wrong first preview caption.");
+            themes.SelectedIndex = 1;
+            if (first == heading.Text || !(first + heading.Text).Contains("白色小龙娘"))
+                throw new Exception("Theme selection did not update the heading.");
+            if (caption.Text != "静态光标 · " + heading.Text) throw new Exception("Stale preview caption after switch.");
+            if (!Find<Button>(window, "ApplyButton").IsEnabled) throw new Exception("Second theme unavailable.");
+            window.ExercisePreview();
+            themes.SelectedIndex = 0;
+            if (first != heading.Text) throw new Exception("Failed to switch back.");
+            window.ExercisePreview();
+        }
+        finally { window.DisposePreviews(); window.Close(); }
     }
 
     private static void CorruptThemeIsIsolated()

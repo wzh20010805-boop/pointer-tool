@@ -19,8 +19,12 @@ public static class AssetTests
         Run("ANI rejects mismatched frame geometry", AniRejectsMismatchedFrames);
         Run("edge-connected background removal preserves enclosed whites", EdgeBackgroundRemovalPreservesEnclosedWhites);
         Run("contact sheet keeps animation previews at native scale", ContactSheetKeepsAnimationFramesAtNativeScale);
-        if (args.Length > 0)
-            Run("approved sheet builds a complete native-loadable theme", delegate { ApprovedSheetBuildsCompleteTheme(args[0]); });
+        for (int i = 1; i < args.Length; i++)
+        {
+            string id = args[i];
+            string sheet = Path.Combine(args[0], id + "-cursor-theme-approved.png");
+            Run(id + " builds a complete native-loadable theme", delegate { ApprovedSheetBuildsCompleteTheme(sheet, id); });
+        }
 
         Console.WriteLine(failures == 0 ? "PASS: asset tests" : "FAIL: " + failures + " asset test(s)");
         return failures == 0 ? 0 : 1;
@@ -215,18 +219,19 @@ public static class AssetTests
         }
     }
 
-    private static void ApprovedSheetBuildsCompleteTheme(string sourcePath)
+    private static void ApprovedSheetBuildsCompleteTheme(string sourcePath, string id)
     {
-        string output = Path.Combine(Path.GetTempPath(), "blue-maid-theme-test-" + Guid.NewGuid().ToString("N"));
+        string output = Path.Combine(Path.GetTempPath(), id + "-theme-test-" + Guid.NewGuid().ToString("N"));
         byte[] before = Sha256(sourcePath);
         try
         {
-            ThemeBuilder.Build(sourcePath, output, null);
+            ThemeBuilder.Build(sourcePath, output, null, id);
             Equal(Hex(before), Hex(Sha256(sourcePath)), "approved source hash");
 
             string manifestPath = Path.Combine(output, "theme.json");
             True(File.Exists(manifestPath), "theme.json exists");
             string manifest = File.ReadAllText(manifestPath);
+            True(manifest.Contains("\"id\":\"" + id + "\""), "matching theme id");
             Equal(17, Regex.Matches(manifest, "\\\"key\\\"").Count, "role count");
             Equal(17, Regex.Matches(manifest, "\\\"previewFrames\\\"").Count, "previewFrames field count");
             Equal(17, Regex.Matches(manifest, "\\\"frameDurationsMs\\\"").Count, "duration field count");
@@ -246,6 +251,12 @@ public static class AssetTests
                     Equal(size == 256 ? 0 : size, (int)data[6], key + " width");
                     Equal(size == 256 ? 0 : size, (int)data[7], key + " height");
                     ValidateNativeCursor(path, size, U16(data, 10), U16(data, 12));
+                    if (id == "white-dragon")
+                    {
+                        int x = U16(data, 10), y = U16(data, 12);
+                        int pixel = I32(data, 18) + 40 + 4 * ((size - 1 - y) * size + x);
+                        True(data[pixel + 3] > 0, key + " " + size + "px hotspot lands on the symbol");
+                    }
                 }
                 foreach (string key in animatedKeys)
                 {
@@ -260,6 +271,10 @@ public static class AssetTests
                 for (int frame = 0; frame < 4; frame++) ValidatePreview(Path.Combine(output, "previews", key + "-" + frame.ToString("00") + ".png"));
             foreach (string key in animatedKeys) ValidateAnimationGeometry(output, key);
             ValidateHandHotspotTouchesFingertip(output);
+            if (id == "white-dragon")
+                foreach (string file in Directory.GetFiles(Path.Combine(output, "previews"), "*.png"))
+                    using (Bitmap image = new Bitmap(file))
+                        Equal(255, image.GetPixel(32, 28).A, "white hair retained in " + Path.GetFileName(file));
             True(File.Exists(Path.Combine(output, "source-definitions.json")), "source definitions exist");
         }
         finally
@@ -328,7 +343,7 @@ public static class AssetTests
             for (int y = 0; y < preview.Height; y++)
             {
                 bool visible = false;
-                for (int x = 17; x <= 22; x++) if (preview.GetPixel(x, y).A > 0) visible = true;
+                for (int x = hotspotX - 2; x <= hotspotX + 2; x++) if (preview.GetPixel(x, y).A > 0) visible = true;
                 if (visible) { firstVisibleFingerRow = y; break; }
             }
             Equal(firstVisibleFingerRow, hotspotY, "Hand hotspot y is the first visible fingertip row");

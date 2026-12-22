@@ -26,8 +26,10 @@ if (-not $SkipAssets) {
     $assetSources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'tools\CursorAssetBuilder') -Filter '*.cs' -Recurse | ForEach-Object FullName)
     $builder = Join-Path $toolDir 'CursorAssetBuilder.exe'
     Compile-CSharp $builder 'exe' $assetSources @('System.dll','System.Core.dll','System.Drawing.dll','System.Runtime.Serialization.dll')
-    & $builder (Join-Path $projectRoot 'assets\cursor-theme\blue-maid-cursor-theme-approved.png') (Join-Path $projectRoot 'themes\blue-maid')
-    if ($LASTEXITCODE -ne 0) { throw 'Cursor asset generation failed.' }
+    foreach ($themeId in @('blue-maid', 'white-dragon')) {
+        & $builder (Join-Path $projectRoot "assets\cursor-theme\$themeId-cursor-theme-approved.png") (Join-Path $projectRoot "themes\$themeId") $themeId
+        if ($LASTEXITCODE -ne 0) { throw "Cursor asset generation failed for $themeId." }
+    }
 }
 
 $coreSources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src\PixelCursor.Core') -Filter '*.cs' -Recurse | ForEach-Object FullName)
@@ -47,7 +49,7 @@ $releaseDocs = Join-Path $releaseDir 'docs'
 New-Item -ItemType Directory -Path $releaseDocs -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\theme-format.md') -Destination $releaseDocs -Force
 if ($Package) {
-    $archive = Join-Path $projectRoot 'artifacts\PixelCursor-v0.1.1-win.zip'
+    $archive = Join-Path $projectRoot 'artifacts\PixelCursor-v0.2.0-win.zip'
     Compress-Archive -Path (Join-Path $releaseDir '*') -DestinationPath $archive -Force
     Write-Output "Package: $archive"
 }

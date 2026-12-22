@@ -1,12 +1,12 @@
 # 像素光标 · Pixel Cursor
 
-Windows 10/11 的本地鼠标光标主题工具。首版内置已确认的蓝发女仆像素主题：15 个静态状态，以及等待、后台运行两个四帧动画状态。
+Windows 10/11 的本地鼠标光标主题工具。内置蓝发女仆、白色小龙娘两套像素主题，每套包含 15 个静态状态和“等待”“后台运行”两个四帧动画，均支持 32、48、64 像素。
 
 ![像素光标工具界面预览](docs/images/pixel-cursor-overview.png)
 
 ## 下载与使用
 
-普通用户可直接下载 [PixelCursor v0.1.1 Windows 便携版](https://github.com/wzh20010805-boop/pointer-tool/releases/download/v0.1.1/PixelCursor-v0.1.1-win.zip)。完整解压后双击 `PixelCursor.exe`，无需安装。请保留解压后的完整文件夹，不要单独移动 EXE。
+双主题版请使用本地构建的 `artifacts/PixelCursor/PixelCursor.exe`，或完整解压 `artifacts/PixelCursor-v0.2.0-win.zip` 后双击 `PixelCursor.exe`。请保留完整文件夹。此前发布的 [v0.1.1 Windows 便携版](https://github.com/wzh20010805-boop/pointer-tool/releases/download/v0.1.1/PixelCursor-v0.1.1-win.zip) 仅包含蓝发女仆。
 
 1. 左侧选择主题，在中间移入卡片可试用对应光标；点击查看放大预览。
 2. 选择 32、48 或 64 像素；此时只更新预览。右侧可检查深浅背景，并在文字、链接、调整边缘上试用。
@@ -57,13 +57,13 @@ Windows 10/11 的本地鼠标光标主题工具。首版内置已确认的蓝发
 
 ## 许可证与素材
 
-本项目目前没有附加开源许可证，不能据此推定代码或素材获得了复制、修改或再分发授权。蓝发角色原图及其派生的 PNG、CUR、ANI 素材在公开分发前，需要由发布者确认相应权利和许可范围。
+本项目目前没有附加开源许可证，不能据此推定代码或素材获得了复制、修改或再分发授权。两套角色原图及其派生的 PNG、CUR、ANI 素材在公开分发前，需要由发布者确认相应权利和许可范围。
 
 ## 目录
 
 - `src/PixelCursor.Core`：主题验证与应用/恢复服务。
 - `src/PixelCursor.App`：WPF 中文界面。
 - `tools/CursorAssetBuilder`：透明素材、CUR 与 ANI 的构建工具。
-- `themes/blue-maid`：首套完整主题。
-- `assets/cursor-theme/blue-maid-cursor-theme-approved.png`：批准的原始视觉稿。
+- `themes/blue-maid` 和 `themes/white-dragon`：蓝发女仆与白色小龙娘主题包。
+- `assets/cursor-theme/`：两套主题的原始视觉稿。
 - `tests`：核心行为及文件编码测试。

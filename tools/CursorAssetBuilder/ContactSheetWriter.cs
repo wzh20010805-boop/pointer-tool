@@ -8,7 +8,7 @@ namespace CursorAssetBuilder
 {
     public static class ContactSheetWriter
     {
-        public static void Write(string themeDirectory, RoleDefinition[] roles, string outputPath)
+        public static void Write(string themeDirectory, RoleDefinition[] roles, string outputPath, string themeName = "Pixel Cursor")
         {
             int columns = 2;
             int tileWidth = 600;
@@ -23,7 +23,7 @@ namespace CursorAssetBuilder
             {
                 graphics.SmoothingMode = SmoothingMode.None;
                 graphics.Clear(Color.FromArgb(255, 230, 235, 244));
-                graphics.DrawString("蓝发女仆 · Cursor Asset QA", titleFont, darkText, 20, 18);
+                graphics.DrawString(themeName + " · Cursor Asset QA", titleFont, darkText, 20, 18);
                 for (int i = 0; i < roles.Length; i++)
                 {
                     int x = (i % columns) * tileWidth;

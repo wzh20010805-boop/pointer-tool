@@ -13,11 +13,17 @@ namespace CursorAssetBuilder
         private static readonly int[] Sizes = new int[] { 32, 48, 64 };
         private static readonly int[] AnimationDurations = new int[] { 350, 120, 120, 350 };
 
-        public static void Build(string sourcePath, string outputDirectory, string contactSheetPath)
+        public static void Build(string sourcePath, string outputDirectory, string contactSheetPath, string themeId)
         {
             if (String.IsNullOrWhiteSpace(sourcePath)) throw new ArgumentException("Approved source path is required.", "sourcePath");
             if (String.IsNullOrWhiteSpace(outputDirectory)) throw new ArgumentException("Theme output directory is required.", "outputDirectory");
             if (!File.Exists(sourcePath)) throw new FileNotFoundException("Approved source image was not found.", sourcePath);
+
+            if (themeId != "blue-maid" && themeId != "white-dragon")
+                throw new ArgumentException("Unknown built-in theme: " + themeId, "themeId");
+            bool dragon = themeId == "white-dragon";
+            string name = dragon ? "白色小龙娘" : "蓝发女仆";
+            string description = dragon ? "白发紫角小龙娘，17 种光标状态" : "蓝色像素女仆，17 种光标状态";
 
             string fullSource = Path.GetFullPath(sourcePath);
             string fullOutput = Path.GetFullPath(outputDirectory);
@@ -25,7 +31,7 @@ namespace CursorAssetBuilder
             Directory.CreateDirectory(Path.Combine(fullOutput, "previews"));
             foreach (int size in Sizes) Directory.CreateDirectory(Path.Combine(fullOutput, size.ToString()));
 
-            RoleDefinition[] roles = Definitions();
+            RoleDefinition[] roles = Definitions(dragon);
             using (Bitmap sheet = new Bitmap(fullSource))
             {
                 if (sheet.Width != 1254 || sheet.Height != 1254)
@@ -33,49 +39,38 @@ namespace CursorAssetBuilder
 
                 foreach (RoleDefinition role in roles)
                 {
-                    WritePreviews(sheet, fullOutput, role);
-                    foreach (int size in Sizes) WriteCursor(sheet, fullOutput, role, size);
+                    foreach (int size in Sizes) WriteCursor(sheet, fullOutput, role, size, dragon);
                 }
             }
 
-            File.WriteAllText(Path.Combine(fullOutput, "theme.json"), BuildManifest(roles), new UTF8Encoding(false));
-            File.WriteAllText(Path.Combine(fullOutput, "source-definitions.json"), BuildSourceDefinitions(fullSource, roles), new UTF8Encoding(false));
-            if (!String.IsNullOrWhiteSpace(contactSheetPath)) ContactSheetWriter.Write(fullOutput, roles, contactSheetPath);
+            File.WriteAllText(Path.Combine(fullOutput, "theme.json"), BuildManifest(themeId, name, description, roles), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(fullOutput, "source-definitions.json"), BuildSourceDefinitions(fullSource, roles, dragon), new UTF8Encoding(false));
+            if (!String.IsNullOrWhiteSpace(contactSheetPath)) ContactSheetWriter.Write(fullOutput, roles, contactSheetPath, name);
         }
 
-        private static void WritePreviews(Bitmap sheet, string outputDirectory, RoleDefinition role)
-        {
-            for (int frame = 0; frame < role.Frames.Length; frame++)
-            {
-                using (Bitmap preview = SpriteExtractor.Extract(sheet, role.Frames[frame].Source, 64, role.Frames[frame].OutputYAt64))
-                {
-                    string path = Path.Combine(outputDirectory, "previews", role.Key + "-" + frame.ToString("00") + ".png");
-                    preview.Save(path, ImageFormat.Png);
-                }
-            }
-        }
-
-        private static void WriteCursor(Bitmap sheet, string outputDirectory, RoleDefinition role, int size)
+        private static void WriteCursor(Bitmap sheet, string outputDirectory, RoleDefinition role, int size, bool dragon)
         {
             int hotspotX = ScaleHotspot(role.HotspotX64, size);
             int hotspotY = ScaleHotspot(role.HotspotY64, size);
-            if (role.Frames.Length == 1)
-            {
-                using (Bitmap frame = SpriteExtractor.Extract(sheet, role.Frames[0].Source, size, role.Frames[0].OutputYAt64))
-                    CursorEncoder.WriteCur(frame, hotspotX, hotspotY, Path.Combine(outputDirectory, size.ToString(), role.Key + ".cur"));
-                return;
-            }
-
+            string path = Path.Combine(outputDirectory, size.ToString(), role.Key);
             Bitmap[] frames = new Bitmap[role.Frames.Length];
             try
             {
                 for (int i = 0; i < frames.Length; i++)
-                    frames[i] = SpriteExtractor.Extract(sheet, role.Frames[i].Source, size, role.Frames[i].OutputYAt64);
-                AniEncoder.WriteAni(frames, hotspotX, hotspotY, AnimationDurations, Path.Combine(outputDirectory, size.ToString(), role.Key + ".ani"));
+                {
+                    FrameDefinition frame = role.Frames[i];
+                    frames[i] = SpriteExtractor.Extract(sheet, frame.Source, size, frame.OutputYAt64, dragon);
+                    if (size == 64)
+                        frames[i].Save(Path.Combine(outputDirectory, "previews", role.Key + "-" + i.ToString("00") + ".png"), ImageFormat.Png);
+                }
+                if (frames.Length == 1)
+                    CursorEncoder.WriteCur(frames[0], hotspotX, hotspotY, path + ".cur");
+                else
+                    AniEncoder.WriteAni(frames, hotspotX, hotspotY, AnimationDurations, path + ".ani");
             }
             finally
             {
-                for (int i = 0; i < frames.Length; i++) if (frames[i] != null) frames[i].Dispose();
+                foreach (Bitmap frame in frames) if (frame != null) frame.Dispose();
             }
         }
 
@@ -85,12 +80,16 @@ namespace CursorAssetBuilder
             return Math.Max(0, Math.Min(size - 1, value));
         }
 
-        private static RoleDefinition[] Definitions()
+        private static RoleDefinition[] Definitions(bool dragon)
         {
             string[] keys = new string[] { "Arrow", "IBeam", "Hand", "Help", "No", "Crosshair", "NWPen", "SizeAll", "SizeWE", "SizeNS", "SizeNWSE", "SizeNESW", "UpArrow", "Pin", "Person" };
             string[] labels = new string[] { "普通选择", "文本选择", "链接选择", "帮助选择", "不可用", "精确选择", "手写", "移动", "水平调整", "垂直调整", "对角调整 ↖↘", "对角调整 ↗↙", "候选选择", "位置选择", "人员选择" };
-            int[] hotspotX = new int[] { 12, 21, 19, 10, 19, 19, 30, 21, 21, 24, 20, 22, 20, 21, 22 };
-            int[] hotspotY = new int[] { 8, 17, 9, 11, 18, 18, 25, 19, 20, 19, 18, 17, 12, 28, 17 };
+            int[] hotspotX = dragon
+                ? new int[] { 11, 19, 16, 8, 19, 16, 25, 17, 19, 19, 16, 19, 17, 18, 19 }
+                : new int[] { 12, 21, 19, 10, 19, 19, 30, 21, 21, 24, 20, 22, 20, 21, 22 };
+            int[] hotspotY = dragon
+                ? new int[] { 7, 17, 7, 10, 17, 14, 22, 15, 15, 14, 14, 14, 7, 24, 13 }
+                : new int[] { 8, 17, 9, 11, 18, 18, 25, 19, 20, 19, 18, 17, 12, 28, 17 };
             int[] columnX = new int[] { 40, 281, 526, 771, 1012 };
             int[] rowY = new int[] { 112, 363, 619 };
             List<RoleDefinition> roles = new List<RoleDefinition>();
@@ -103,23 +102,27 @@ namespace CursorAssetBuilder
                 }));
             }
 
-            int[] animationX = new int[] { 247, 496, 751, 1006 };
+            // Anchor each animation to its spinner center or pointer tip, independent of the column spacing.
+            int[] waitX = dragon ? new int[] { 247, 497, 747, 1002 } : new int[] { 247, 496, 751, 1006 };
+            int[] startingX = dragon ? new int[] { 247, 496, 750, 1003 } : waitX;
             FrameDefinition[] wait = new FrameDefinition[4];
             FrameDefinition[] appStarting = new FrameDefinition[4];
             for (int i = 0; i < 4; i++)
             {
-                wait[i] = new FrameDefinition(new Rectangle(animationX[i], 873, 200, 147), 9);
-                appStarting[i] = new FrameDefinition(new Rectangle(animationX[i], 1053, 200, 145), 9);
+                wait[i] = new FrameDefinition(new Rectangle(waitX[i], 873, 200, 147), 9);
+                appStarting[i] = new FrameDefinition(new Rectangle(startingX[i], 1053, 200, dragon ? 147 : 145), 9);
             }
-            roles.Add(new RoleDefinition("Wait", "等待", 23, 21, wait));
-            roles.Add(new RoleDefinition("AppStarting", "后台运行", 14, 18, appStarting));
+            roles.Add(new RoleDefinition("Wait", "等待", dragon ? 21 : 23, dragon ? 19 : 21, wait));
+            roles.Add(new RoleDefinition("AppStarting", "后台运行", dragon ? 11 : 14, dragon ? 15 : 18, appStarting));
             return roles.ToArray();
         }
 
-        private static string BuildManifest(RoleDefinition[] roles)
+        private static string BuildManifest(string id, string name, string description, RoleDefinition[] roles)
         {
             StringBuilder json = new StringBuilder();
-            json.Append("{\"id\":\"blue-maid\",\"name\":\"蓝发女仆\",\"version\":\"1.0.0\",\"description\":\"蓝色像素女仆，17 种光标状态\",\"defaultSize\":48,\"sizes\":[32,48,64],\"roles\":[");
+            json.Append("{\"id\":\"").Append(Escape(id)).Append("\",\"name\":\"").Append(Escape(name));
+            json.Append("\",\"version\":\"1.0.0\",\"description\":\"").Append(Escape(description));
+            json.Append("\",\"defaultSize\":48,\"sizes\":[32,48,64],\"roles\":[");
             for (int i = 0; i < roles.Length; i++)
             {
                 RoleDefinition role = roles[i];
@@ -141,11 +144,13 @@ namespace CursorAssetBuilder
             return json.ToString();
         }
 
-        private static string BuildSourceDefinitions(string sourcePath, RoleDefinition[] roles)
+        private static string BuildSourceDefinitions(string sourcePath, RoleDefinition[] roles, bool dragon)
         {
             StringBuilder json = new StringBuilder();
             json.Append("{\"source\":\"").Append(Escape(Path.GetFileName(sourcePath))).Append("\",\"sourceSha256\":\"").Append(HashFile(sourcePath));
-            json.Append("\",\"sheetWidth\":1254,\"sheetHeight\":1254,\"normalization\":\"edge-connected light background removal; nearest-neighbor projection from 200px-wide source viewport\",\"roles\":[");
+            json.Append("\",\"sheetWidth\":1254,\"sheetHeight\":1254,\"normalization\":\"edge-connected light background removal; ");
+            json.Append(dragon ? "protected hair and collar; area" : "nearest-neighbor");
+            json.Append(" projection from 200px-wide source viewport\",\"roles\":[");
             for (int i = 0; i < roles.Length; i++)
             {
                 RoleDefinition role = roles[i];

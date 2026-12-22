@@ -24,11 +24,14 @@ Push-Location $PSScriptRoot
 try { & (Join-Path $testOutput 'CoreTests.exe'); if ($LASTEXITCODE -ne 0) { throw 'Core tests failed.' } } finally { Pop-Location }
 $encoderSources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tools\CursorAssetBuilder') -Filter '*.cs' -Recurse | ForEach-Object FullName)
 Build-Test 'AssetTests' 'AssetTests' (@((Join-Path $PSScriptRoot 'tests\AssetTests.cs')) + $encoderSources) @('System.dll','System.Core.dll','System.Drawing.dll','System.Runtime.Serialization.dll')
-& (Join-Path $testOutput 'AssetTests.exe') (Join-Path $PSScriptRoot 'assets\cursor-theme\blue-maid-cursor-theme-approved.png')
+$builtInThemes = @('blue-maid', 'white-dragon')
+& (Join-Path $testOutput 'AssetTests.exe') (Join-Path $PSScriptRoot 'assets\cursor-theme') @builtInThemes
 if ($LASTEXITCODE -ne 0) { throw 'Asset tests failed.' }
 Build-Test 'VerifyPackage' 'VerifyPackage' @((Join-Path $PSScriptRoot 'tools\VerifyPackage.cs')) @('System.dll','System.Core.dll','System.Drawing.dll','System.Runtime.Serialization.dll',$testCore)
-& (Join-Path $testOutput 'VerifyPackage.exe') (Join-Path $appOutput 'themes\blue-maid')
-if ($LASTEXITCODE -ne 0) { throw 'Native bundle validation failed.' }
+foreach ($themeId in $builtInThemes) {
+    & (Join-Path $testOutput 'VerifyPackage.exe') (Join-Path $appOutput "themes\$themeId")
+    if ($LASTEXITCODE -ne 0) { throw "Native bundle validation failed for $themeId." }
+}
 $uiSources = @((Join-Path $PSScriptRoot 'tests\UiTests.cs')) + @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src\PixelCursor.App') -Filter '*.cs' | ForEach-Object FullName)
 $uiReferences = @('System.dll','System.Core.dll','System.Xaml.dll',$testCore,
     (Join-Path $compilerRoot 'WPF\WindowsBase.dll'),

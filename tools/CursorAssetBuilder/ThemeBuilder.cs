@@ -59,7 +59,7 @@ namespace CursorAssetBuilder
                 for (int i = 0; i < frames.Length; i++)
                 {
                     FrameDefinition frame = role.Frames[i];
-                    frames[i] = SpriteExtractor.Extract(sheet, frame.Source, size, frame.OutputYAt64, dragon);
+                    frames[i] = SpriteExtractor.Extract(sheet, frame.Source, size, frame.OutputYAt64, dragon, frames.Length > 1);
                     if (size == 64)
                         frames[i].Save(Path.Combine(outputDirectory, "previews", role.Key + "-" + i.ToString("00") + ".png"), ImageFormat.Png);
                 }
@@ -149,7 +149,7 @@ namespace CursorAssetBuilder
             StringBuilder json = new StringBuilder();
             json.Append("{\"source\":\"").Append(Escape(Path.GetFileName(sourcePath))).Append("\",\"sourceSha256\":\"").Append(HashFile(sourcePath));
             json.Append("\",\"sheetWidth\":1254,\"sheetHeight\":1254,\"normalization\":\"edge-connected light background removal; ");
-            json.Append(dragon ? "protected hair and collar; area" : "nearest-neighbor");
+            json.Append(dragon ? "protected hair and collar; clean inner outline; area" : "trim gray fringe; clean inner outline; nearest-neighbor");
             json.Append(" projection from 200px-wide source viewport\",\"roles\":[");
             for (int i = 0; i < roles.Length; i++)
             {

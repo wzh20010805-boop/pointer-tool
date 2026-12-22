@@ -7,7 +7,7 @@ namespace CursorAssetBuilder
 {
     public static class SpriteExtractor
     {
-        public static Bitmap Extract(Bitmap sheet, Rectangle sourceRectangle, int outputSize, int outputYAt64, bool dragon)
+        public static Bitmap Extract(Bitmap sheet, Rectangle sourceRectangle, int outputSize, int outputYAt64, bool dragon, bool animation)
         {
             if (sheet == null) throw new ArgumentNullException("sheet");
             if (outputSize <= 0) throw new ArgumentOutOfRangeException("outputSize");
@@ -32,6 +32,8 @@ namespace CursorAssetBuilder
                         result.SetPixel(x, outputY + y, pixel);
                     }
                 }
+                if (!dragon) TrimMaidFringe(result);
+                FinishOutline(result, dragon, animation);
                 return result;
             }
         }
@@ -52,13 +54,55 @@ namespace CursorAssetBuilder
             return Color.FromArgb(r / count, g / count, b / count);
         }
 
+        private static int VisibleNeighbors(Bitmap frame, int x, int y)
+        {
+            return (frame.GetPixel(x - 1, y).A > 0 ? 1 : 0) + (frame.GetPixel(x + 1, y).A > 0 ? 1 : 0) +
+                   (frame.GetPixel(x, y - 1).A > 0 ? 1 : 0) + (frame.GetPixel(x, y + 1).A > 0 ? 1 : 0);
+        }
+
+        // Nearest-neighbor sampling can leave pale gray spurs around the maid.
+        // Decide from the original mask so removal cannot eat into a thin line.
+        private static void TrimMaidFringe(Bitmap frame)
+        {
+            var remove = new List<Point>();
+            for (int y = 1; y < frame.Height - 1; y++)
+            {
+                for (int x = 1; x < frame.Width - 1; x++)
+                {
+                    Color pixel = frame.GetPixel(x, y);
+                    if (pixel.A == 0 || pixel.R < 128 || pixel.B - pixel.R > 45) continue;
+                    if (VisibleNeighbors(frame, x, y) < 2) remove.Add(new Point(x, y));
+                }
+            }
+            foreach (Point p in remove) frame.SetPixel(p.X, p.Y, Color.FromArgb(0));
+        }
+
+        // Re-ink only the inside boundary, never expanding the cursor silhouette.
+        private static void FinishOutline(Bitmap frame, bool dragon, bool animation)
+        {
+            Color ink = dragon ? Color.FromArgb(50, 31, 76) : Color.FromArgb(10, 15, 38);
+            for (int y = 1; y < frame.Height - 1; y++)
+            {
+                for (int x = 1; x < frame.Width - 1; x++)
+                {
+                    Color pixel = frame.GetPixel(x, y);
+                    if (pixel.A == 0) continue;
+                    // At 32px the spinning beads can be just two pixels wide.
+                    bool beadColor = dragon ? pixel.B - pixel.G > 60 : pixel.B - pixel.R > 45;
+                    if (animation && x <= frame.Width / 2 && y <= frame.Height * 7 / 16 && beadColor)
+                        continue;
+                    if (VisibleNeighbors(frame, x, y) < 4) frame.SetPixel(x, y, ink);
+                }
+            }
+        }
+
         // On the approved dragon sheet the top-left symbol interrupts the hair
         // outline and the white collar is open at the bottom. Stop the flood
         // across those two gaps without changing any of the source colors.
-        private static bool ProtectDragonDetails(int x, int y, bool animation)
+        private static bool ProtectDragonDetails(int x, int y, bool animation, int baseline)
         {
             bool hair = x >= (animation ? 59 : 47) && x < 94 && Math.Abs(x + y - (animation ? 125 : 148)) <= 2;
-            bool collar = x >= 82 && x <= 133 && y == (animation ? 143 : 172);
+            bool collar = x >= 74 && x <= 139 && y == baseline;
             return hair || collar;
         }
 
@@ -67,18 +111,22 @@ namespace CursorAssetBuilder
             if (source == null) throw new ArgumentNullException("source");
             int width = source.Width;
             int height = source.Height;
+            bool animation = height == 147;
+            // The last collar row is also the bottom of the sprite. Faint
+            // shadows below it otherwise become stray pixels under the wings.
+            int baseline = dragon ? Math.Min(height - 1, animation ? 143 : 172) : height - 1;
             bool[] remove = new bool[width * height];
             Queue<Point> queue = new Queue<Point>();
 
             for (int x = 0; x < width; x++)
             {
-                Seed(source, x, 0, remove, queue);
-                Seed(source, x, height - 1, remove, queue);
+                Seed(source, x, 0, remove, queue, dragon);
+                Seed(source, x, height - 1, remove, queue, dragon);
             }
             for (int y = 1; y < height - 1; y++)
             {
-                Seed(source, 0, y, remove, queue);
-                Seed(source, width - 1, y, remove, queue);
+                Seed(source, 0, y, remove, queue, dragon);
+                Seed(source, width - 1, y, remove, queue, dragon);
             }
 
             int[] dx = new int[] { -1, 1, 0, 0 };
@@ -91,13 +139,13 @@ namespace CursorAssetBuilder
                     int x = point.X + dx[i];
                     int y = point.Y + dy[i];
                     if (x < 0 || y < 0 || x >= width || y >= height) continue;
-                    if (dragon && ProtectDragonDetails(x, y, height == 147)) continue;
-                    Seed(source, x, y, remove, queue);
+                    if (dragon && ProtectDragonDetails(x, y, animation, baseline)) continue;
+                    Seed(source, x, y, remove, queue, dragon);
                 }
             }
 
             Bitmap result = new Bitmap(width, height, PixelFormat.Format32bppArgb);
-            for (int y = 0; y < height; y++)
+            for (int y = 0; y <= baseline; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
@@ -107,11 +155,17 @@ namespace CursorAssetBuilder
             return result;
         }
 
-        private static void Seed(Bitmap source, int x, int y, bool[] remove, Queue<Point> queue)
+        private static void Seed(Bitmap source, int x, int y, bool[] remove, Queue<Point> queue, bool dragon)
         {
             int index = y * source.Width + x;
             if (remove[index]) return;
-            if (!IsLightBackground(source.GetPixel(x, y))) return;
+            Color color = source.GetPixel(x, y);
+            // The lavender sheet leaves a gray fringe. Only follow it from
+            // the outside, keeping the more saturated purple horn and wings.
+            bool background = dragon
+                ? color.A == 0 || color.G >= 198 || (color.G >= 130 && color.B - color.G < 48)
+                : IsLightBackground(color);
+            if (!background) return;
             remove[index] = true;
             queue.Enqueue(new Point(x, y));
         }

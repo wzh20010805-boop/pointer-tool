@@ -271,15 +271,41 @@ public static class AssetTests
                 for (int frame = 0; frame < 4; frame++) ValidatePreview(Path.Combine(output, "previews", key + "-" + frame.ToString("00") + ".png"));
             foreach (string key in animatedKeys) ValidateAnimationGeometry(output, key);
             ValidateHandHotspotTouchesFingertip(output);
-            if (id == "white-dragon")
-                foreach (string file in Directory.GetFiles(Path.Combine(output, "previews"), "*.png"))
-                    using (Bitmap image = new Bitmap(file))
-                        Equal(255, image.GetPixel(32, 28).A, "white hair retained in " + Path.GetFileName(file));
+            foreach (string file in Directory.GetFiles(Path.Combine(output, "previews"), "*.png"))
+                ValidatePreviewEdges(file);
             True(File.Exists(Path.Combine(output, "source-definitions.json")), "source definitions exist");
         }
         finally
         {
             if (Directory.Exists(output)) Directory.Delete(output, true);
+        }
+    }
+
+    private static void ValidatePreviewEdges(string path)
+    {
+        string name = Path.GetFileName(path);
+        bool animated = name.StartsWith("Wait-") || name.StartsWith("AppStarting-");
+        using (Bitmap image = new Bitmap(path))
+        {
+            Equal(255, image.GetPixel(32, 28).A, "hair retained in " + name);
+            int spinnerHighlights = 0;
+            for (int y = 1; y < image.Height - 1; y++)
+            for (int x = 1; x < image.Width - 1; x++)
+            {
+                Color pixel = image.GetPixel(x, y);
+                if (pixel.A == 0) continue;
+                int neighbors = (image.GetPixel(x - 1, y).A + image.GetPixel(x + 1, y).A +
+                                 image.GetPixel(x, y - 1).A + image.GetPixel(x, y + 1).A) / 255;
+                True(neighbors > 0, "isolated pixel in " + name);
+                if (animated && x <= 32 && y <= 28 && pixel.B - Math.Min(pixel.R, pixel.G) > 45)
+                {
+                    spinnerHighlights++;
+                    continue;
+                }
+                if (neighbors == 4) continue;
+                True(pixel.G < 100, "pale edge in " + name + " at " + x + "," + y);
+            }
+            if (animated) True(spinnerHighlights > 0, "spinner highlights retained in " + name);
         }
     }
 

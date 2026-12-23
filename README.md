@@ -6,7 +6,11 @@ Windows 10/11 的本地鼠标光标主题工具。内置蓝发女仆、白色小
 
 ## 下载与使用
 
-双主题版请使用本地构建的 `artifacts/PixelCursor/PixelCursor.exe`，或完整解压 `artifacts/PixelCursor-v0.2.0-win.zip` 后双击 `PixelCursor.exe`。请保留完整文件夹。此前发布的 [v0.1.1 Windows 便携版](https://github.com/wzh20010805-boop/pointer-tool/releases/download/v0.1.1/PixelCursor-v0.1.1-win.zip) 仅包含蓝发女仆。
+**[下载 Pixel Cursor v0.2.0 Windows 便携版（ZIP）](https://github.com/wzh20010805-boop/pointer-tool/releases/download/v0.2.0/PixelCursor-v0.2.0-win.zip)**
+
+支持 Windows 10/11，需要 .NET Framework 4.8。完整解压后双击 `PixelCursor.exe` 即可运行。请将程序与 `themes` 文件夹放在一起。
+
+如果你已经应用过旧版光标，请打开新版程序，重新选择主题和尺寸，再点击“应用这个主题”，让修复后的光标生效。
 
 1. 左侧选择主题，在中间移入卡片可试用对应光标；点击查看放大预览。
 2. 选择 32、48 或 64 像素；此时只更新预览。右侧可检查深浅背景，并在文字、链接、调整边缘上试用。
@@ -26,7 +30,7 @@ Windows 10/11 的本地鼠标光标主题工具。内置蓝发女仆、白色小
 需要 Windows、.NET Framework 4.8 和系统自带 C# 编译器。无需安装第三方包。
 
 ```powershell
-.\build.ps1
+.\build.ps1 -Package
 .\test.ps1 -SkipBuild
 ```
 
@@ -53,7 +57,7 @@ Windows 10/11 的本地鼠标光标主题工具。内置蓝发女仆、白色小
 - 修改的是 Windows 系统光标方案；使用自定义光标的游戏或软件可能不会跟随。
 - 32/48/64 是素材画布像素尺寸；屏幕缩放、Windows 指针大小设置和应用行为可能影响实际显示大小。
 - 本版素材由最终批准的平面预览图提取，保留其画风和表情；缩小后个别细节受像素尺寸限制。动画使用已批准的四张关键帧。
-- 这是个人自用首版，尚未进行代码签名。以后分享给朋友时，保留完整程序文件夹；请自行确认角色素材的再分发许可。
+- 本版尚未进行代码签名。分享时请保留完整程序文件夹，并自行确认角色素材的再分发许可。
 
 ## 许可证与素材
 

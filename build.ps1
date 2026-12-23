@@ -46,8 +46,10 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'src\PixelCursor.App\App.config')
 Copy-Item -LiteralPath (Join-Path $projectRoot 'themes') -Destination $releaseDir -Recurse -Force
 if (Test-Path -LiteralPath (Join-Path $projectRoot 'README.md')) { Copy-Item -LiteralPath (Join-Path $projectRoot 'README.md') -Destination (Join-Path $releaseDir '使用说明.md') -Force }
 $releaseDocs = Join-Path $releaseDir 'docs'
-New-Item -ItemType Directory -Path $releaseDocs -Force | Out-Null
+$releaseImages = Join-Path $releaseDocs 'images'
+New-Item -ItemType Directory -Path $releaseImages -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\theme-format.md') -Destination $releaseDocs -Force
+Copy-Item -LiteralPath (Join-Path $projectRoot 'docs\images\pixel-cursor-overview.png') -Destination $releaseImages -Force
 if ($Package) {
     $archive = Join-Path $projectRoot 'artifacts\PixelCursor-v0.2.0-win.zip'
     Compress-Archive -Path (Join-Path $releaseDir '*') -DestinationPath $archive -Force
